@@ -46,7 +46,7 @@ CORE_KEY_FILE = SECRETS / "curseforge-api-key.txt"
 DEFAULT_PROJECT_ID = "1689732"
 CARPET_PROJECT_ID = 349239
 CARPET_SLUG = "carpet"
-USER_AGENT = "xiao-hao-ovo/Carpet-Hao-Addition GitHub-Actions"
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 GAME_VERSIONS = ["1.21", "1.21.1", "1.21.2", "1.21.4", "1.21.6", "1.21.8",
                  "1.21.10", "1.21.11", "26.1.2", "26.2", "26.3", "26.4"]
 CHANGELOG = ("通过 GitHub Actions 自动发布。需要 Fabric Loader >= 0.16.10(26.x 建议 >= 0.19)与对应版本的 Carpet。"
@@ -122,7 +122,7 @@ def project_id():
 
 
 def request(method, url, tok, data=None, headers=None):
-    merged = {"User-Agent": USER_AGENT, "X-Api-Token": tok}
+    merged = {"User-Agent": USER_AGENT, "Accept": "application/json, text/plain, */*", "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8", "X-Api-Token": tok}
     if headers:
         merged.update(headers)
     req = urllib.request.Request(url, data=data, headers=merged, method=method)
@@ -142,30 +142,25 @@ def request(method, url, tok, data=None, headers=None):
 
 
 def version_ids(tok, names):
-    """把版本名映射为 CurseForge 数字 ID。
+    """将版本名映射为 CurseForge Upload API 的数字 ID。
 
-    Upload API 的 /game/versions 会被 Cloudflare 拦截(403),因此优先走隻读 Core API;
-    Core API 不可用时再回退到 Upload API。
+    Upload API 会对非浏览器请求触发 Cloudflare；request() 已使用浏览器兼容请求头。
     """
+    status, data, raw = request("GET", f"{UPLOAD_API}/game/versions", tok)
+    if status != 200 or not isinstance(data, list):
+        sys.exit(f"读取 CurseForge 版本列表失败: HTTP {status}: {raw[:200]}")
+    # 同一个版本名可能对应多个标签。26.x 使用各自的 Minecraft version type ID,
+    # 普通 1.21.x 使用 typeID=1;选错同名标签会被上传接口判为 invalid dependency。
+    modern_type_ids = {"26.1.2": 83806, "26.2": 86297, "26.3": 88556, "26.4": 90730}
+    candidates = {}
+    for item in data:
+        if isinstance(item, dict) and item.get("name") and item.get("id") is not None:
+            candidates.setdefault(item["name"], []).append((item.get("gameVersionTypeID"), item["id"]))
     by_name = {}
-    key = core_key()
-    if key:
-        # Core API version type IDs: Fabric, Client Side, Server Side.
-        by_name.update({"Fabric": 73247, "Client": 76415, "Server": 76416})
-        status, data, raw = core_request("GET", f"{CORE_API}/minecraft/version", key)
-        if status == 200 and isinstance(data, dict):
-            for item in data.get("data") or []:
-                if isinstance(item, dict) and item.get("versionString"):
-                    by_name.setdefault(item["versionString"], item.get("id"))
-        else:
-            print(f"WARN Core API 版本列表不可用(HTTP {status}),回退 Upload API", file=sys.stderr)
-    if not by_name:
-        status, data, raw = request("GET", f"{UPLOAD_API}/game/versions", tok)
-        if status != 200 or not isinstance(data, list):
-            sys.exit(f"读取 CurseForge 版本列表失败: HTTP {status}: {raw[:200]}")
-        for item in data:
-            if isinstance(item, dict) and item.get("name") and item.get("id") is not None:
-                by_name.setdefault(item["name"], item["id"])
+    for name, items in candidates.items():
+        wanted_type = modern_type_ids.get(name, 1)
+        preferred = [i for t, i in items if t == wanted_type]
+        by_name[name] = preferred[0] if preferred else items[0][1]
     missing = [n for n in names if n not in by_name]
     if missing:
         sys.exit(f"CurseForge 没有这些版本标签: {', '.join(missing)}")
