@@ -142,14 +142,30 @@ def request(method, url, tok, data=None, headers=None):
 
 
 def version_ids(tok, names):
-    """把版本名映射为 CurseForge 数字 ID。"""
-    status, data, raw = request("GET", f"{UPLOAD_API}/game/versions", tok)
-    if status != 200 or not isinstance(data, list):
-        sys.exit(f"读取 CurseForge 版本列表失败: HTTP {status}: {raw[:200]}")
+    """把版本名映射为 CurseForge 数字 ID。
+
+    Upload API 的 /game/versions 会被 Cloudflare 拦截(403),因此优先走隻读 Core API;
+    Core API 不可用时再回退到 Upload API。
+    """
     by_name = {}
-    for item in data:
-        if isinstance(item, dict) and item.get("name") and item.get("id") is not None:
-            by_name.setdefault(item["name"], item["id"])
+    key = core_key()
+    if key:
+        # Core API version type IDs: Fabric, Client Side, Server Side.
+        by_name.update({"Fabric": 73247, "Client": 76415, "Server": 76416})
+        status, data, raw = core_request("GET", f"{CORE_API}/minecraft/version", key)
+        if status == 200 and isinstance(data, dict):
+            for item in data.get("data") or []:
+                if isinstance(item, dict) and item.get("versionString"):
+                    by_name.setdefault(item["versionString"], item.get("id"))
+        else:
+            print(f"WARN Core API 版本列表不可用(HTTP {status}),回退 Upload API", file=sys.stderr)
+    if not by_name:
+        status, data, raw = request("GET", f"{UPLOAD_API}/game/versions", tok)
+        if status != 200 or not isinstance(data, list):
+            sys.exit(f"读取 CurseForge 版本列表失败: HTTP {status}: {raw[:200]}")
+        for item in data:
+            if isinstance(item, dict) and item.get("name") and item.get("id") is not None:
+                by_name.setdefault(item["name"], item["id"])
     missing = [n for n in names if n not in by_name]
     if missing:
         sys.exit(f"CurseForge 没有这些版本标签: {', '.join(missing)}")
