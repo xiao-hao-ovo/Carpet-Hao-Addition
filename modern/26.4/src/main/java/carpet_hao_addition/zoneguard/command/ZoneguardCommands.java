@@ -1,0 +1,259 @@
+package carpet_hao_addition.zoneguard.command;
+
+import carpet.utils.Translations;
+
+import carpet_hao_addition.zoneguard.region.DetectorRegion;
+import carpet_hao_addition.zoneguard.region.RegionObserverRefresh;
+import carpet_hao_addition.zoneguard.region.ZoneguardSavedData;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
+
+import java.util.Collection;
+import java.util.StringJoiner;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+/**
+ * /haoZoneguard 命令树(1.21.10 版;1.21.10 把玩家/名单类型换成 NameAndId)。
+ * <p>
+ * 文案在 assets/carpet-hao-addition/lang/{en_us,zh_cn}.json 中维护,由
+ * canHasTranslations 并入 carpet 的翻译表。消息在<b>服务端</b>按 carpet 语言渲染成
+ * 纯文本后再发送(见 {@link #msg(String, String...)}),因此客户端不装本 mod 也能
+ * 正常显示,不会出现裸键名或“发送不了”的编码问题。
+ * <p>
+ * /haoZoneguard set &lt;id&gt; &lt;from&gt; &lt;to&gt;  - 设置立方禁用区域
+ * /haoZoneguard view                       - 列出区域
+ * /haoZoneguard help                       - 显示使用说明
+ * /haoZoneguard clear &lt;id&gt;              - 清除区域并重启区域内面对面的侦测器对
+ * /haoZoneguard op add|remove|list &lt;player&gt; - 管理白名单
+ * <p>
+ * 树根节点的 {@code requires(ZoneguardPermissions::canUse)} 同时负责权限与规则门控:
+ * 只有 /carpet haoZoneguard true 开启后整棵树(含 help)才对玩家可见、可执行。
+ */
+public final class ZoneguardCommands {
+	private ZoneguardCommands() {
+	}
+
+	private static final String MSG = "haoZoneguard.commands.";
+
+	/**
+	 * 单个区域最多覆盖多少个 chunk（水平投影）。
+	 * <p>
+	 * {@code RegionObserverRefresh} 是按 chunk 遍历区域的，不设上限时一个
+	 * {@code /haoZoneguard set 1 ~ ~ ~ 30000000 320 30000000} 就是上百万个 chunk，
+	 * 规则一关就卡死。4096 = 64×64 个 chunk（1024×1024 格），真实机器绰绰有余。
+	 */
+	private static final long MAX_REGION_CHUNKS = 4096L;
+
+	public static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher) {
+		dispatcher.register(literal("haoZoneguard")
+				.requires(ZoneguardPermissions::canUse)
+				.executes(ZoneguardCommands::viewRef)
+				.then(literal("set")
+						.then(argument("id", IntegerArgumentType.integer(0))
+								// 名称是可选末尾参数：set <编号> <起点> <终点> [名称]，支持中文与空格。
+								// 放在末尾可避免 Brigadier 在「起点坐标」与「名称」两个兄弟分支间的解析歧义。
+								.then(argument("from", BlockPosArgument.blockPos())
+										.then(argument("to", BlockPosArgument.blockPos())
+												.executes(ZoneguardCommands::setRegion)
+												.then(argument("name", StringArgumentType.greedyString())
+														.executes(ZoneguardCommands::setRegion))))))
+				.then(literal("view")
+						.executes(ZoneguardCommands::viewRef))
+				.then(literal("help")
+						.executes(ZoneguardCommands::help))
+				.then(literal("clear")
+						.then(argument("id", IntegerArgumentType.integer(0))
+								.executes(ZoneguardCommands::clearRegion)))
+				.then(literal("op")
+						.requires(ZoneguardPermissions::canManageOperators)
+						.then(literal("add")
+								.then(argument("player", GameProfileArgument.gameProfile())
+										.executes(ZoneguardCommands::addOperator)))
+						.then(literal("remove")
+								.then(argument("player", GameProfileArgument.gameProfile())
+										.executes(ZoneguardCommands::removeOperator)))
+						.then(literal("list")
+								.executes(ZoneguardCommands::listOperators)))
+		);
+	}
+
+	/**
+	 * 设置/覆盖一个区域:两个对角坐标经 DetectorRegion.fromCorners 归一化
+	 * (自动取最小/最大角),写入随世界存档持久化的 SavedData 并落盘。
+	 */
+	private static int setRegion(CommandContext<CommandSourceStack> context) {
+		CommandSourceStack source = context.getSource();
+		ServerLevel world = source.getLevel();
+		int id = IntegerArgumentType.getInteger(context, "id");
+		String name = context.getNodes().stream().anyMatch(node -> node.getNode().getName().equals("name")) ? StringArgumentType.getString(context, "name") : "";
+		BlockPos from = BlockPosArgument.getBlockPos(context, "from");
+		BlockPos to = BlockPosArgument.getBlockPos(context, "to");
+
+		// 区域大小必须挡一道。规则由开启切回关闭时会调 RegionObserverRefresh，它按 chunk
+		// 遍历整个区域；输入 /haoZoneguard set 1 ~ ~ ~ 30000000 320 30000000 这种范围
+		// 就是上百万个 chunk 坐标，一次切换直接把服务器卡死。真实机器几十格见方，
+		// 1024×1024（=64×64 个 chunk）已经宽松到不可能误伤。
+		long chunkSpanX = ((long) (Math.max(from.getX(), to.getX()) >> 4)
+				- (Math.min(from.getX(), to.getX()) >> 4) + 1L);
+		long chunkSpanZ = ((long) (Math.max(from.getZ(), to.getZ()) >> 4)
+				- (Math.min(from.getZ(), to.getZ()) >> 4) + 1L);
+		if (chunkSpanX * chunkSpanZ > MAX_REGION_CHUNKS) {
+			source.sendFailure(msg("set.tooLarge",
+					String.valueOf(chunkSpanX * chunkSpanZ), String.valueOf(MAX_REGION_CHUNKS)));
+			return 0;
+		}
+
+		DetectorRegion region = ZoneguardSavedData.getData(source.getServer()).setRegion(id, world, name, from, to);
+		source.sendSuccess(() -> msg("set.success",
+				String.valueOf(id), displayName(region), regionDimension(region), formatPos(region.min()), formatPos(region.max())), true);
+		return 1;
+	}
+
+	private static int viewRef(CommandContext<CommandSourceStack> context) {
+		ZoneguardSavedData data = ZoneguardSavedData.getData(context.getSource().getServer());
+		if (data.regions().isEmpty()) {
+			context.getSource().sendSuccess(() -> msg("view.empty"), false);
+			return 0;
+		}
+
+		context.getSource().sendSuccess(() -> msg("view.header"), false);
+		data.regions().forEach((id, region) -> context.getSource().sendSuccess(
+				() -> msg("view.item", id, displayName(region), regionDimension(region), formatPos(region.min()), formatPos(region.max())),
+				false
+		));
+		return data.regions().size();
+	}
+
+	/**
+	 * 输出使用说明(纯帮助,不改变任何数据/行为)。
+	 * 仅在规则开启时整树可见(由 canUse 门控),因此 help 天然也在其内。
+	 */
+	private static int help(CommandContext<CommandSourceStack> context) {
+		CommandSourceStack source = context.getSource();
+		source.sendSuccess(() -> msg("help.header"), false);
+		source.sendSuccess(() -> msg("help.line.help"), false);
+		source.sendSuccess(() -> msg("help.line.set"), false);
+		source.sendSuccess(() -> msg("help.line.view"), false);
+		source.sendSuccess(() -> msg("help.line.clear"), false);
+		source.sendSuccess(() -> msg("help.line.op"), false);
+		source.sendSuccess(() -> msg("help.line.off"), false);
+		return 1;
+	}
+
+	/**
+	 * 清除区域。原区域中可能残留被禁用期间卡住的“面对面侦测器对”,
+	 * 因此调用 RegionObserverRefresh 给已加载区块中的这类侦测器各计划一次刻,
+	 * 让它们恢复运作(反馈中报告触发对数,0 表示该区域无已加载的面对面侦测器对)。
+	 */
+	private static int clearRegion(CommandContext<CommandSourceStack> context) {
+		CommandSourceStack source = context.getSource();
+		int id = IntegerArgumentType.getInteger(context, "id");
+		ZoneguardSavedData data = ZoneguardSavedData.getData(source.getServer());
+		return data.removeRegion(id).map(region -> {
+			ServerLevel world = source.getServer().getLevel(region.dimension());
+			int startedPairs = world == null ? 0 : RegionObserverRefresh.startLoadedFaceToFacePairs(world, region);
+			source.sendSuccess(() -> msg("clear.success",
+					String.valueOf(id), regionDimension(region), formatPos(region.min()), formatPos(region.max()),
+					String.valueOf(startedPairs)), true);
+			return 1;
+		}).orElseGet(() -> {
+			source.sendFailure(msg("clear.notFound", String.valueOf(id)));
+			return 0;
+		});
+	}
+
+	private static int addOperator(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		Collection<NameAndId> entries = GameProfileArgument.getGameProfiles(context, "player");
+		ZoneguardSavedData data = ZoneguardSavedData.getData(source.getServer());
+		int added = 0;
+
+		for (NameAndId entry : entries) {
+			if (data.addOperator(entry)) {
+				added++;
+				source.sendSuccess(() -> msg("op.add.success", entry.name()), true);
+			} else {
+				source.sendSuccess(() -> msg("op.add.exists", entry.name()), false);
+			}
+		}
+
+		return added;
+	}
+
+	private static int removeOperator(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		CommandSourceStack source = context.getSource();
+		Collection<NameAndId> entries = GameProfileArgument.getGameProfiles(context, "player");
+		ZoneguardSavedData data = ZoneguardSavedData.getData(source.getServer());
+		int removed = 0;
+
+		for (NameAndId entry : entries) {
+			OptionalName removedName = removeOperator(data, entry);
+			if (removedName.found()) {
+				removed++;
+				source.sendSuccess(() -> msg("op.remove.success", removedName.name()), true);
+			} else {
+				source.sendFailure(msg("op.remove.notFound", entry.name()));
+			}
+		}
+
+		return removed;
+	}
+
+	private static OptionalName removeOperator(ZoneguardSavedData data, NameAndId entry) {
+		return data.removeOperator(entry)
+				.map(name -> new OptionalName(true, name))
+				.or(() -> data.removeOperatorByName(entry.name()).map(name -> new OptionalName(true, name)))
+				.orElseGet(() -> new OptionalName(false, entry.name()));
+	}
+
+	private static int listOperators(CommandContext<CommandSourceStack> context) {
+		ZoneguardSavedData data = ZoneguardSavedData.getData(context.getSource().getServer());
+		if (data.operators().isEmpty()) {
+			context.getSource().sendSuccess(() -> msg("op.list.empty"), false);
+			return 0;
+		}
+
+		StringJoiner joiner = new StringJoiner(", ");
+		data.operators().values().forEach(joiner::add);
+		context.getSource().sendSuccess(() -> msg("op.list", joiner.toString()), false);
+		return data.operators().size();
+	}
+
+	/**
+	 * 服务端渲染翻译键(语言由 carpet 翻译表 / carpet language 决定),
+	 * 结果转成纯文本组件,不依赖客户端语言文件。
+	 */
+	private static Component msg(String key, String... args) {
+		String pattern = Translations.tr(MSG + key);
+		return Component.literal(args.length == 0 ? pattern : pattern.formatted((Object[]) args));
+	}
+
+	private static String displayName(DetectorRegion region) {
+		return region.name().isBlank() ? Translations.tr(MSG + "unnamed") : region.name();
+	}
+
+	private static String regionDimension(DetectorRegion region) {
+		return String.valueOf(region.dimension().identifier());
+	}
+
+	private static String formatPos(BlockPos pos) {
+		return pos.getX() + " " + pos.getY() + " " + pos.getZ();
+	}
+
+	private record OptionalName(boolean found, String name) {
+	}
+}

@@ -28,12 +28,12 @@ TITLE = "Carpet-Hao-Addition"
 SLUG = "carpet-hao-addition"
 DESCRIPTION = ("Carpet 扩展 / Fabric Carpet addon:提供一批默认关闭、可随时开关的地毯规则(区域禁侦测器、"
                "金胡萝卜堆肥、雪地方解石、末地门传送白名单、陶瓦去色、基岩可挖、凋灵骷髅掉落削减),"
-               "覆盖 Minecraft 1.21–26.2。Opt-in Carpet rules, all disabled by default.")
+               "覆盖 Minecraft 1.21–26.4。Opt-in Carpet rules, all disabled by default.")
 CATEGORIES = ["utility", "management"]
 LICENSE_ID = "CC0-1.0"
 CLASSIFIER = "release"          # 版本渠道: release / beta / alpha
 GAME_VERSIONS = ["1.21", "1.21.1", "1.21.2", "1.21.4", "1.21.6", "1.21.8",
-                 "1.21.10", "1.21.11", "26.1.2", "26.2", "26.3"]
+                 "1.21.10", "1.21.11", "26.1.2", "26.2", "26.3", "26.4"]
 DEFAULT_ICON = REPO / "tools" / "icon-512.png"
 DEFAULT_BODY = REPO / "tools" / "modrinth-body.md"
 
@@ -129,11 +129,15 @@ def local_jars(directory=None, prefix=None):
         for pat in ("build/libs/*.jar", "versions/*/build/libs/*.jar", "modern/*/build/libs/*.jar"):
             paths += sorted(REPO.glob(pat))
     out = []
+    seen_names = set()
     for p in paths:
         if "sources" in p.name or not p.name.startswith("carpet-hao-addition-") or "+" not in p.name:
             continue
         if prefix and f"-{prefix}+" not in p.name:
             continue
+        if p.name in seen_names:
+            continue
+        seen_names.add(p.name)
         out.append((p.name[:-4].split("+", 1)[1], p))
     return sorted(out, key=lambda t: GAME_VERSIONS.index(t[0]) if t[0] in GAME_VERSIONS else 99)
 

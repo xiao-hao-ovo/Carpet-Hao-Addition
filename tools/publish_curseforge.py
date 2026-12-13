@@ -48,7 +48,7 @@ CARPET_PROJECT_ID = 349239
 CARPET_SLUG = "carpet"
 USER_AGENT = "xiao-hao-ovo/Carpet-Hao-Addition GitHub-Actions"
 GAME_VERSIONS = ["1.21", "1.21.1", "1.21.2", "1.21.4", "1.21.6", "1.21.8",
-                 "1.21.10", "1.21.11", "26.1.2", "26.2", "26.3"]
+                 "1.21.10", "1.21.11", "26.1.2", "26.2", "26.3", "26.4"]
 CHANGELOG = ("通过 GitHub Actions 自动发布。需要 Fabric Loader >= 0.16.10(26.x 建议 >= 0.19)与对应版本的 Carpet。"
              "全部规则默认关闭,游戏内用 `/carpet <规则> <值>` 开启。")
 
@@ -211,11 +211,15 @@ def local_jars(directory=None, prefix=None, files=None):
         for pattern in ("build/libs/*.jar", "versions/*/build/libs/*.jar", "modern/*/build/libs/*.jar"):
             paths += sorted(REPO.glob(pattern))
     out = []
+    seen_names = set()
     for p in paths:
         if not p.is_file() or "sources" in p.name or "-dev" in p.name or "+" not in p.name:
             continue
         if prefix and f"-{prefix}+" not in p.name:
             continue
+        if p.name in seen_names:
+            continue
+        seen_names.add(p.name)
         out.append((p.name[:-4].split("+", 1)[1], p))
     return sorted(out, key=lambda t: GAME_VERSIONS.index(t[0]) if t[0] in GAME_VERSIONS else 99)
 
