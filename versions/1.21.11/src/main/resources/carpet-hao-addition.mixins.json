@@ -7,11 +7,12 @@
     "Block_bedrockCanBeMinedMixin",
     "Block_explosionResistanceMixin",
     "CactusShulkerBoxWashMixin",
-    "ClientTickHandler_litematicaGuardMixin",
     "DyeItem_useDyeOnShulkerBoxMixin",
     "EndPortalTeleportMixin",
     "ExplosionImpl_keepWaterMixin",
     "FluidBlock_snowyCalciteMixin",
+    "FluidBlock_renewableEndStoneMixin",
+    "LavaFluid_renewableEndStoneMixin",
     "FluidState_breakWaterloggedMixin",
     "GoldenCarrotCompostMixin",
     "LavaFluid_snowyCalciteMixin",
@@ -43,6 +44,7 @@
     "pickup.Block_pickupFilterDropsMixin"
 ],
   "client": [
+    "ClientTickHandler_litematicaGuardMixin",
     "WackoBeacons_BeaconButtonWidgetMixin",
     "WackoBeacons_BeaconBlockEntityMixin",
     "ClientPlayerInteractionManager_bedrockMinesMixin",

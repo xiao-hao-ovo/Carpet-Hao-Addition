@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.world.ClientWorld;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ContainerComponent;
 import net.minecraft.entity.player.PlayerEntity;
@@ -25,7 +26,6 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -44,6 +44,8 @@ public final class ClientWaterlogNotifier {
 	/** 上次发包所在的客户端 tick:每 tick 只上报一次,避免连点刷包。 */
 	private static long hao$lastSentTick = Long.MIN_VALUE;
 	/** 上次提示「缺冰」所在的 tick:提示不要每次点击都刷。 */
+	private static ClientWorld hao$refillWorld;
+	private static BlockPos hao$refillPos;
 	private static long hao$lastHintTick = Long.MIN_VALUE;
 	/** 缺料提示的最小间隔(客户端 tick)。 */
 	private static final long HAO_HINT_INTERVAL = 20L;
@@ -71,6 +73,11 @@ public final class ClientWaterlogNotifier {
 	 * @return {@code true} 表示这次右键只该补水,调用方要拦下整次使用
 	 *         (否则手上的方块会被一起放出去)
 	 */
+	public static void beginUseClick() {
+		hao$refillWorld = null;
+		hao$refillPos = null;
+	}
+
 	public static boolean onUseItem(MinecraftClient minecraft) {
 		if (!EasyPlaceWaterloggedSettings.isEnabled()) {
 			return false;
@@ -111,36 +118,41 @@ public final class ClientWaterlogNotifier {
 		if (!(hitResult instanceof BlockHitResult hit) || hitResult.getType() != HitResult.Type.BLOCK) {
 			return false;
 		}
-		List<BlockPos> targets = hao$collectTargets(player, schematicWorld, hit.getBlockPos());
-		if (targets.isEmpty()) {
-			return false;
-		}
-		long tick = player.getEntityWorld().getTime();
-		if (hao$lastSentTick == tick) {
-			return false;
-		}
-		if (!hao$hasItem(player, Items.ICE)) {
-			// 有该补的格却没有冰:一定要让玩家看见,否则就是「点了没反应」。
-			if (tick - hao$lastHintTick >= HAO_HINT_INTERVAL) {
-				hao$lastHintTick = tick;
-				player.sendMessage(Text.literal("§e补水需要背包或潜影盒里有冰块"), true);
-			}
-			return false;
+		BlockPos pos = hit.getBlockPos();
+		if (!hao$needsWaterlog(player, schematicWorld, pos)) {
+			// The server may finish the refill while the same use key press is still repeating.
+			return minecraft.world == hao$refillWorld && pos.equals(hao$refillPos)
+					&& FluidSourceTarget.withinRenderLayers(pos)
+					&& hao$isFilledRefillTarget(player, schematicWorld, pos);
 		}
 		WaterloggedFillHandler.registerPayloadType();
 		if (!ClientPlayNetworking.canSend(WaterloggedFillPayload.ID)) {
-			// 服务端没装本模组(或版本对不上):发出去也没人收,静默放弃 —— 也不拦这次右键。
 			return false;
+		}
+		boolean pureRefill = player.getEntityWorld().getBlockState(pos).getBlock()
+				== schematicWorld.getBlockState(pos).getBlock();
+		if (pureRefill) {
+			hao$refillWorld = minecraft.world;
+			hao$refillPos = pos;
+		}
+		long tick = player.getEntityWorld().getTime();
+		if (hao$lastSentTick == tick) {
+			return pureRefill;
+		}
+		if (!hao$hasItem(player, Items.ICE)) {
+			if (hao$lastHintTick == Long.MIN_VALUE || tick - hao$lastHintTick >= HAO_HINT_INTERVAL) {
+				hao$lastHintTick = tick;
+				player.sendMessage(Text.literal("§e补水需要背包或潜影盒里有冰块"), true);
+			}
+			return pureRefill;
 		}
 		hao$lastSentTick = tick;
 		ClientPlayNetworking.send(new WaterloggedFillPayload(true,
-				WaterloggedFillPayload.KIND_WATERLOG, targets));
+				WaterloggedFillPayload.KIND_WATERLOG, List.of(pos)));
 		if (HaoDebug.ENABLED) {
-			HaoDebug.log("[hao-waterlog] 右键上报补水 " + targets);
+			HaoDebug.log("[hao-waterlog] 右键上报补水 " + pos);
 		}
-		// 这一格已经放着投影里那个方块、只差含水 → 这次右键的唯一目的就是补水,
-		// 拦下整次使用,别把手上的方块顺带放出去(用户说的「补水时多放一个方块」)。
-		return hao$isPureRefill(player, schematicWorld, targets.get(0));
+		return pureRefill;
 	}
 
 	/**
@@ -225,19 +237,12 @@ public final class ClientWaterlogNotifier {
 		return hao$isPureRefill(player, schematicWorld, pos);
 	}
 
-	/**
-	 * 只检查准星正对的<b>那一格</b>:投影里含水、实际还没水才上报。
-	 * <p>
-	 * 之前用 ±1 容差找"最近的待补水格",导致明明没对准也会把旁边一格补了;
-	 * 按用户要求改为严格按投影所对准的位置补水,不再带容差。
-	 */
-	private static List<BlockPos> hao$collectTargets(PlayerEntity player, WorldSchematic schematicWorld,
-			BlockPos center) {
-		List<BlockPos> result = new ArrayList<>();
-		if (center != null && hao$needsWaterlog(player, schematicWorld, center)) {
-			result.add(center);
-		}
-		return result;
+	private static boolean hao$isFilledRefillTarget(PlayerEntity player, WorldSchematic schematicWorld,
+			BlockPos pos) {
+		BlockState desired = schematicWorld.getBlockState(pos);
+		BlockState current = player.getEntityWorld().getBlockState(pos);
+		return current.getBlock() == desired.getBlock() && desired.contains(Properties.WATERLOGGED)
+				&& desired.get(Properties.WATERLOGGED) && current.get(Properties.WATERLOGGED);
 	}
 
 	/** 该格在投影里是否「含水、而实际还没水」,且落在玩家当前渲染的层里。 */

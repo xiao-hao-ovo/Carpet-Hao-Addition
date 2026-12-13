@@ -10,6 +10,8 @@
     "DyeItem_useDyeOnShulkerBoxMixin",
     "EndPortalTeleportMixin",
     "FluidBlock_snowyCalciteMixin",
+    "FluidBlock_renewableEndStoneMixin",
+    "LavaFluid_renewableEndStoneMixin",
     "FluidState_breakWaterloggedMixin",
     "GoldenCarrotCompostMixin",
     "LavaFluid_snowyCalciteMixin",

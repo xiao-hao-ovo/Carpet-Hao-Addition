@@ -79,6 +79,7 @@ public final class EntityPlacementHandler {
 			Map.entry(EntityTypes.MANGROVE_BOAT, Map.of(Items.MANGROVE_BOAT, 1)),
 			Map.entry(EntityTypes.CHERRY_BOAT, Map.of(Items.CHERRY_BOAT, 1)),
 			Map.entry(EntityTypes.PALE_OAK_BOAT, Map.of(Items.PALE_OAK_BOAT, 1)),
+			Map.entry(EntityTypes.POPLAR_BOAT, Map.of(Items.POPLAR_BOAT, 1)),
 			Map.entry(EntityTypes.BAMBOO_RAFT, Map.of(Items.BAMBOO_RAFT, 1)),
 			Map.entry(EntityTypes.OAK_CHEST_BOAT, Map.of(Items.OAK_CHEST_BOAT, 1)),
 			Map.entry(EntityTypes.SPRUCE_CHEST_BOAT, Map.of(Items.SPRUCE_CHEST_BOAT, 1)),
@@ -89,6 +90,7 @@ public final class EntityPlacementHandler {
 			Map.entry(EntityTypes.MANGROVE_CHEST_BOAT, Map.of(Items.MANGROVE_CHEST_BOAT, 1)),
 			Map.entry(EntityTypes.CHERRY_CHEST_BOAT, Map.of(Items.CHERRY_CHEST_BOAT, 1)),
 			Map.entry(EntityTypes.PALE_OAK_CHEST_BOAT, Map.of(Items.PALE_OAK_CHEST_BOAT, 1)),
+			Map.entry(EntityTypes.POPLAR_CHEST_BOAT, Map.of(Items.POPLAR_CHEST_BOAT, 1)),
 			Map.entry(EntityTypes.BAMBOO_CHEST_RAFT, Map.of(Items.BAMBOO_CHEST_RAFT, 1)),
 			// —— 生物实体:按原版生成原料消耗 ——
 			Map.entry(EntityTypes.WITHER, Map.of(Items.SOUL_SAND, 4, Items.WITHER_SKELETON_SKULL, 3)),
@@ -153,10 +155,20 @@ public final class EntityPlacementHandler {
 		// 否则它们会被放到离载具几千格之外(表现就是"看不见乘客,打掉载具它才掉出来")。
 		fixPassengerPositions(nbt, spawn.x(), spawn.y(), spawn.z());
 		Map<Item, Integer> need = new LinkedHashMap<>();
-		// ① 实体本身:计入消耗(不拦,以客户端判定为准 —— 客户端只把缺料标红,仍然允许点)。
+		// ① 实体本身:服务端必须独立校验材料,不能只依赖客户端选择器。
 		Map<Item, Integer> rootCost = COST.get(type);
 		if (rootCost != null) {
 			rootCost.forEach((item, amount) -> need.merge(item, amount * count, Integer::sum));
+		}
+		if (!player.isCreative()) {
+			for (Map.Entry<Item, Integer> entry : need.entrySet()) {
+				if (count(player, entry.getKey()) < entry.getValue()) {
+					HaoDebug.log(TAG + " 主实体材料不足,已跳过 " + spawn.type());
+					player.sendSystemMessage(Component.translatable(
+							"carpet-hao-addition.easyplaceentity.missingEntity", type.getDescription()));
+					return;
+				}
+			}
 		}
 		// ② 乘客:付得起的保留,付不起的**只去掉这一位** —— 例如"竹筏驮着雪傀儡",
 		//    背包只有竹筏就只放竹筏;有竹筏 + 雪块 + 雕刻南瓜才连雪傀儡一起放。

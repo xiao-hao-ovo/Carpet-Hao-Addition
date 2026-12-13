@@ -70,6 +70,7 @@ public class CarpetHaoAdditionExtension implements CarpetExtension, ModInitializ
         CarpetServer.settingsManager.parseSettingsClass(ZoneguardSettings.class);
         CarpetServer.settingsManager.parseSettingsClass(GoldenCarrotCompostSettings.class);
         CarpetServer.settingsManager.parseSettingsClass(SnowyCalciteSettings.class);
+                CarpetServer.settingsManager.parseSettingsClass(RenewableEndStoneSettings.class);
         CarpetServer.settingsManager.parseSettingsClass(NoEndPortalTeleportSettings.class);
         CarpetServer.settingsManager.parseSettingsClass(TerracottaUncolorSettings.class);
         CarpetServer.settingsManager.parseSettingsClass(PickupFilterSettings.class);

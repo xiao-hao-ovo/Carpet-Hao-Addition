@@ -10,6 +10,18 @@ def collectVersionJars = tasks.register('collectVersionJars', Copy) {
 
 subprojects {
 	plugins.withId('fabric-loom') {
+
+        // A single-version build also places its installable jar in the shared output directory.
+        def collectJarToRoot = tasks.register('collectJarToRoot', Copy) {
+            group = 'build'
+            description = 'Copies this version jar to the repository build/libs directory.'
+            dependsOn tasks.named('remapJar')
+            from tasks.named('remapJar').flatMap { it.archiveFile }
+            into rootProject.layout.buildDirectory.dir('libs')
+        }
+        tasks.named('build') {
+            dependsOn collectJarToRoot
+        }
 		rootProject.tasks.named('clean') {
 			dependsOn tasks.named('clean')
 		}

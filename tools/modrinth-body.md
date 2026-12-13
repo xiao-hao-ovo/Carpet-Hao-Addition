@@ -29,7 +29,8 @@
 
 | 游戏版本 | 状态 |
 |----|----|
-| 1.21 / 1.21.1 / 1.21.2 / 1.21.4 / 1.21.6 | 维护中 |
+| 1.21 / 1.21.1 / 1.21.2 / 1.21.4 | 已归档 |
+| 1.21.6 | 维护中 |
 | 1.21.8 / 1.21.10 / 1.21.11 | 维护中 |
 | 26.1.2 / 26.2 / 26.3 | 维护中 |
 
@@ -57,6 +58,7 @@ Java 21+（26.x 需要 Java 25）。
 | `haoProjectionWaterloggedTrigger` | 投影轻松放置补料触发条件 | 补料功能在什么姿态下才生效:always=两种姿态都触发(站着或蹲下都补,默认);standing=站立触发(玩家未潜行时补料,潜行时不补);sneaking=蹲下触发(玩家按住潜行键时补料,未潜行时不补)。 |
 | `haoRocketShulker` | 火箭潜影盒自动补给 | 名称正好是 rocket 的潜影盒:指定格子里的烟花用光时会从盒内自动补一组(最多 64),用光再补。用 /haoRocketShulker offhand(默认) 或 /haoRocketShulker mainhand <1-9> 设置补给位置,只存内存,重启还原。目标格有别的物品时不会动它。默认关闭。 |
 | `haoSnowyCalcite` | 雪地方解石 | 开启后,在降雪(雪地)生物群系中,岩浆与水的刷石机产物(石头/圆石)将变为方解石。 |
+| `haoRenewableEndStone` | 可再生末地石 | 开启后,在末地维度的末地高地群系中,水与岩浆原本生成的石头或圆石变为末地石。不影响黑曜石生成。仅支持维护中的 1.21.6+ 版本。 |
 | `haoTerracottaUncolor` | 陶瓦还原 | 开启后,切石机可把 16 种染色陶瓦还原为原色陶瓦、16 种釉陶瓦还原为同色染色陶瓦;规则关闭时切石机不出现这些还原配方。 |
 | `haoUseDyeOnShulkerBox` | 潜影盒染色 | 手持染料右键潜影盒可把它染成对应颜色;潜行手持仙人掌右键有色潜影盒可洗回无色(不消耗仙人掌)。染色/洗色都完整保留盒内物品与自定义名称。默认关闭。 |
 | `haoWackoBeacons` | 信标效果解锁(客户端) | 解除信标的效果限制:Regeneration 可作主效果(配合副效果即 II 级),效果按钮不再按信标层数禁用(9 块钻石也能选 Strength)。 |
@@ -140,7 +142,8 @@ A multi-version [Carpet](https://github.com/gnembon/fabric-carpet) extension for
 
 | Game version | Status |
 |----|----|
-| 1.21 / 1.21.1 / 1.21.2 / 1.21.4 / 1.21.6 | Maintained |
+| 1.21 / 1.21.1 / 1.21.2 / 1.21.4 | Archived |
+| 1.21.6 | Maintained |
 | 1.21.8 / 1.21.10 / 1.21.11 | Maintained |
 | 26.1.2 / 26.2 / 26.3 | Maintained |
 
@@ -168,6 +171,7 @@ Use `/carpet <rule> <value>` in game to view or toggle a rule (the Carpet rule s
 | `haoProjectionWaterloggedTrigger` | Easy Place Fill Trigger | When the fill feature is allowed to run: always = both poses, standing or sneaking (default); standing = only while the player is not sneaking; sneaking = only while the player is sneaking (holding the sneak key). |
 | `haoRocketShulker` | Rocket Shulker Auto Refill | For a shulker box named exactly 'rocket': when the chosen slot runs out of fireworks, refills one stack (up to 64) from the box, repeating until the box is empty. Set the slot with /haoRocketShulker offhand (default) or /haoRocketShulker mainhand <1-9>; kept in memory only. Never touches a slot holding something else. Off by default. |
 | `haoSnowyCalcite` | Snowy Calcite | While enabled, stone/cobblestone produced by lava+water generators in snowy (snow-precipitating) biomes becomes calcite. |
+| `haoRenewableEndStone` | Renewable End Stone | Converts lava/water-generated stone and cobblestone to end stone only in End Highlands in the End. Obsidian is unchanged. Maintained versions (1.21.6+) only. |
 | `haoTerracottaUncolor` | Terracotta Uncolor | While enabled, the stonecutter can revert all 16 dyed terracotta to plain terracotta and all 16 glazed terracotta to their dyed terracotta; while disabled, these recipes do not appear in the stonecutter at all. |
 | `haoUseDyeOnShulkerBox` | Use dye on shulker box | Right-click a shulker box with dye to recolour it; sneak + right-click a coloured box while holding a cactus to wash it back to plain (the cactus is not consumed). Contents and custom name are preserved. Off by default. |
 | `haoWackoBeacons` | Wacko Beacons (client) | Client-side beacon unlock: Regeneration selectable as a primary effect, and effect buttons are no longer disabled by beacon tier. |

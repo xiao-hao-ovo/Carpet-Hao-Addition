@@ -43,6 +43,8 @@
   "carpet.rule.haoRocketShulker.desc": "名称正好是 rocket 的潜影盒:指定格子里的烟花用光时会从盒内自动补一组(最多 64),用光再补。用 /haoRocketShulker offhand(默认) 或 /haoRocketShulker mainhand <1-9> 设置补给位置,只存内存,重启还原。目标格有别的物品时不会动它。默认关闭。",
   "carpet.rule.haoRocketShulker.name": "火箭潜影盒自动补给",
   "carpet.rule.haoSnowyCalcite.desc": "开启后,在降雪(雪地)生物群系中,岩浆与水的刷石机产物(石头/圆石)将变为方解石。",
+  "carpet.rule.haoRenewableEndStone.name": "可再生末地石",
+  "carpet.rule.haoRenewableEndStone.desc": "开启后,在末地维度的末地高地生物群系中,水与岩浆原本生成的石头或圆石将变为末地石。不影响黑曜石生成。",
   "carpet.rule.haoSnowyCalcite.name": "雪地方解石",
   "carpet.rule.haoTerracottaUncolor.desc": "开启后,切石机可把 16 种染色陶瓦还原为原色陶瓦、16 种釉陶瓦还原为同色染色陶瓦;规则关闭时切石机不出现这些还原配方。",
   "carpet.rule.haoTerracottaUncolor.name": "陶瓦还原",

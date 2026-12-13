@@ -4,6 +4,10 @@ Building, publishing and implementation notes for developers. User-facing docs f
 
 ## Building
 
+All maintained versions automatically copy their installable JARs into the repository root `build/libs/`, including individual 1.21.x builds and standalone 26.x builds. Per-version output directories are retained.
+
+Only 1.21.6, 1.21.8, 1.21.10 and 1.21.11 participate in the root build. Sources for 1.21-1.21.4 are archived and no longer built or published.
+
 JDK 21+ required (the repo targets Java 21; Java 25 also builds fine):
 
 ```powershell
@@ -25,14 +29,14 @@ versions/1.21.10/build/libs/carpet-hao-addition-0.2.3+1.21.10.jar
 ...
 ```
 
-Each version can also be built on its own (`1.21` and `1.21.1` are renamed to `mc-1.21` / `mc-1.21.1` to avoid project-name prefix ambiguity):
+Each maintained version can also be built on its own:
 
 ```powershell
 .\gradlew.bat :versions:1.21.8:build
-.\gradlew.bat :versions:mc-1.21.1:build
+.\gradlew.bat :versions:1.21.6:build
 ```
 
-> Running `.\gradlew.bat build` (all eight layers in parallel) occasionally fails in `remapJar` with `Failed to create service instance`; building layer by layer is more reliable.
+> Running `.\gradlew.bat build` (all four layers in parallel) occasionally fails in `remapJar` with `Failed to create service instance`; building layer by layer is more reliable.
 >
 > Also note that `BUILD SUCCESSFUL` does not mean the jar was written: check that `versions/<mc>/build/libs/carpet-hao-addition-<version>+<mc>.jar` exists with a fresh timestamp. `build/devlibs/*-dev.jar` is the un-remapped artifact and must not be shipped.
 
@@ -51,8 +55,8 @@ On the first run, write `eula=true` into `versions/<mc>/run/eula.txt`:
 
 Pushing a tag (e.g. `v0.2.3`) makes `.github/workflows/build.yml` do four things:
 
-1. Build the 8 versions of 1.21.x on JDK 21, and `modern/26.1.2`, `modern/26.2`, `modern/26.3` on JDK 25;
-2. upload the 11 jars as GitHub Release assets;
+1. Build the 4 maintained versions of 1.21.x on JDK 21, and `modern/26.1.2`, `modern/26.2`, `modern/26.3` on JDK 25;
+2. upload the 7 jars as GitHub Release assets;
 3. if `CURSEFORGE_TOKEN` is set, upload them to the CurseForge project (default ID `1689732`, overridable with the repository variable `CURSEFORGE_PROJECT_ID`). If `CURSEFORGE_CORE_KEY` is also set, existing filenames are checked first via the read-only Core API and skipped, avoiding duplicates;
 4. if `MODRINTH_TOKEN` is set, upload them to the Modrinth project (https://modrinth.com/mod/carpet-hao-addition).
 

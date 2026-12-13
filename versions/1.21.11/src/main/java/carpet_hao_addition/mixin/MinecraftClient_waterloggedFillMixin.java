@@ -23,6 +23,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(MinecraftClient.class)
 public abstract class MinecraftClient_waterloggedFillMixin {
+	// The first call handles a new key press. The second repeats while the key is held.
+	@Inject(method = "handleInputEvents", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/MinecraftClient;doItemUse()V", ordinal = 0))
+	private void hao$beginRefillClick(CallbackInfo ci) {
+		if (FabricLoader.getInstance().isModLoaded("litematica")) {
+			ClientWaterlogNotifier.beginUseClick();
+		}
+	}
+
 	@Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
 	private void hao$waterlogBeforeUseItem(CallbackInfo ci) {
 		if (!FabricLoader.getInstance().isModLoaded("litematica")) {

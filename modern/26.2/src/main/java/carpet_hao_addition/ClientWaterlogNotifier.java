@@ -9,6 +9,7 @@ import fi.dy.masa.litematica.world.WorldSchematic;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -25,7 +26,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -34,6 +34,8 @@ import java.util.List;
  */
 public final class ClientWaterlogNotifier {
 	private static long hao$lastSentTick = Long.MIN_VALUE;
+	private static ClientLevel hao$refillWorld;
+	private static BlockPos hao$refillPos;
 	private static long hao$lastHintTick = Long.MIN_VALUE;
 	private static final long HAO_HINT_INTERVAL = 20L;
 
@@ -46,6 +48,11 @@ public final class ClientWaterlogNotifier {
 		} catch (Throwable ignored) {
 			return false;
 		}
+	}
+
+	public static void beginUseClick() {
+		hao$refillWorld = null;
+		hao$refillPos = null;
 	}
 
 	public static boolean onUseItem(Minecraft minecraft) {
@@ -78,32 +85,41 @@ public final class ClientWaterlogNotifier {
 		if (!(hitResult instanceof BlockHitResult hit) || hitResult.getType() != HitResult.Type.BLOCK) {
 			return false;
 		}
-		List<BlockPos> targets = hao$collectTargets(player, schematicWorld, hit.getBlockPos());
-		if (targets.isEmpty()) {
-			return false;
-		}
-		long tick = player.level().getGameTime();
-		if (hao$lastSentTick == tick) {
-			return false;
-		}
-		if (!hao$hasItem(player, Items.ICE)) {
-			if (tick - hao$lastHintTick >= HAO_HINT_INTERVAL) {
-				hao$lastHintTick = tick;
-				player.sendSystemMessage(Component.literal("§e补水需要背包或潜影盒里有冰块"));
-			}
-			return false;
+		BlockPos pos = hit.getBlockPos();
+		if (!hao$needsWaterlog(player, schematicWorld, pos)) {
+			// The server may finish the refill while the same use key press is still repeating.
+			return minecraft.level == hao$refillWorld && pos.equals(hao$refillPos)
+					&& FluidSourceTarget.withinRenderLayers(pos)
+					&& hao$isFilledRefillTarget(player, schematicWorld, pos);
 		}
 		WaterloggedFillHandler.registerPayloadType();
 		if (!ClientPlayNetworking.canSend(WaterloggedFillPayload.ID)) {
 			return false;
 		}
+		boolean pureRefill = player.level().getBlockState(pos).getBlock()
+				== schematicWorld.getBlockState(pos).getBlock();
+		if (pureRefill) {
+			hao$refillWorld = minecraft.level;
+			hao$refillPos = pos;
+		}
+		long tick = player.level().getGameTime();
+		if (hao$lastSentTick == tick) {
+			return pureRefill;
+		}
+		if (!hao$hasItem(player, Items.ICE)) {
+			if (hao$lastHintTick == Long.MIN_VALUE || tick - hao$lastHintTick >= HAO_HINT_INTERVAL) {
+				hao$lastHintTick = tick;
+				player.sendSystemMessage(Component.literal("§e补水需要背包或潜影盒里有冰块"));
+			}
+			return pureRefill;
+		}
 		hao$lastSentTick = tick;
 		ClientPlayNetworking.send(new WaterloggedFillPayload(true,
-				WaterloggedFillPayload.KIND_WATERLOG, targets));
+				WaterloggedFillPayload.KIND_WATERLOG, List.of(pos)));
 		if (HaoDebug.ENABLED) {
-			HaoDebug.log("[hao-waterlog] 右键上报补水 " + targets);
+			HaoDebug.log("[hao-waterlog] 右键上报补水 " + pos);
 		}
-		return hao$isPureRefill(player, schematicWorld, targets.get(0));
+		return pureRefill;
 	}
 
 	private static Boolean hao$requestFluidSource(Player player, WorldSchematic schematicWorld,
@@ -165,13 +181,12 @@ public final class ClientWaterlogNotifier {
 		return hao$isPureRefill(player, schematicWorld, pos);
 	}
 
-	private static List<BlockPos> hao$collectTargets(Player player, WorldSchematic schematicWorld,
-			BlockPos center) {
-		List<BlockPos> result = new ArrayList<>();
-		if (center != null && hao$needsWaterlog(player, schematicWorld, center)) {
-			result.add(center);
-		}
-		return result;
+	private static boolean hao$isFilledRefillTarget(Player player, WorldSchematic schematicWorld,
+			BlockPos pos) {
+		BlockState desired = schematicWorld.getBlockState(pos);
+		BlockState current = player.level().getBlockState(pos);
+		return current.getBlock() == desired.getBlock() && desired.hasProperty(BlockStateProperties.WATERLOGGED)
+				&& desired.getValue(BlockStateProperties.WATERLOGGED) && current.getValue(BlockStateProperties.WATERLOGGED);
 	}
 
 	private static boolean hao$needsWaterlog(Player player, WorldSchematic schematicWorld, BlockPos pos) {

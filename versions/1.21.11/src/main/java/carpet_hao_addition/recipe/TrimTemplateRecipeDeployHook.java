@@ -30,7 +30,7 @@ public final class TrimTemplateRecipeDeployHook {
 	private static final Logger HAO_LOGGER = LoggerFactory.getLogger("carpet-hao-addition");
 	private static final String PACK_NAME = "hao-trim-templates";
 	private static final String PACK_ID = "file/" + PACK_NAME;
-	/** 1.21.7–1.21.8 的数据包格式。 */
+	/** Minecraft 1.21.11 数据包格式 94.1。 */
 	private static final int PACK_FORMAT = 94;
 
 	// 注意:材料(C)**必须互不相同** —— 同一组材料若有多条配方,MC 只会认其中一条,
@@ -121,7 +121,9 @@ public final class TrimTemplateRecipeDeployHook {
 		return """
 				{
 				  "pack": {
-				    "pack_format": %d,
+				    "pack_format": %1$d,
+				    "min_format": [%1$d, 0],
+				    "max_format": [%1$d, 1],
 				    "description": "Carpet Hao Addition - craftable trim templates"
 				  }
 				}

@@ -4,6 +4,8 @@
 
 ## 构建
 
+所有维护中版本的可安装 JAR 都会自动汇总到仓库根目录 `build/libs/`，包括单独构建的 1.21.x 和独立构建的 26.x。各版本自己的产物目录仍保留。
+
 需要 JDK 21+（本仓库用 Java 21 目标，实测 Java 25 也可构建）：
 
 ```powershell
@@ -17,6 +19,8 @@ cd modern/26.3
 .\gradlew.bat build
 ```
 
+日常构建仅包含维护中的 1.21.6、1.21.8、1.21.10、1.21.11；1.21～1.21.4 保留源码归档，不参与构建或发布。
+
 1.21.x 产物在各版本目录的 `build/libs/`（每个受支持版本一个 jar）：
 
 ```
@@ -25,14 +29,14 @@ versions/1.21.10/build/libs/carpet-hao-addition-0.2.3+1.21.10.jar
 ...
 ```
 
-各版本也可单独构建（`1.21` 与 `1.21.1` 因项目名前缀歧义被重命名为 `mc-1.21` / `mc-1.21.1`）：
+维护中的各版本也可单独构建：
 
 ```powershell
 .\gradlew.bat :versions:1.21.8:build
-.\gradlew.bat :versions:mc-1.21.1:build
+.\gradlew.bat :versions:1.21.6:build
 ```
 
-> 一次跑 `.\gradlew.bat build`（八层并行）时 `remapJar` 有概率报 `Failed to create service instance` 而失败；逐层单独构建更稳。
+> 一次跑 `.\gradlew.bat build`（四层并行）时 `remapJar` 有概率报 `Failed to create service instance` 而失败；逐层单独构建更稳。
 >
 > 另外 `BUILD SUCCESSFUL` 不等于 jar 已落盘：请到 `versions/<mc>/build/libs/` 确认 `carpet-hao-addition-<版本>+<mc>.jar` 存在且时间戳更新。`build/devlibs/*-dev.jar` 是未 remap 的产物，不能作为发布物。
 
@@ -51,8 +55,8 @@ versions/1.21.10/build/libs/carpet-hao-addition-0.2.3+1.21.10.jar
 
 `.github/workflows/build.yml` 在推送 tag(如 `v0.2.3`)时会自动完成四件事:
 
-1. JDK 21 构建 8 个 1.21.x 版本,JDK 25 构建 `modern/26.1.2`、`modern/26.2` 与 `modern/26.3`;
-2. 把 11 个 jar 作为 GitHub Release 资产上传;
+1. JDK 21 构建 4 个维护中的 1.21.x 版本,JDK 25 构建 `modern/26.1.2`、`modern/26.2` 与 `modern/26.3`;
+2. 把 7 个 jar 作为 GitHub Release 资产上传;
 3. 若配置了 `CURSEFORGE_TOKEN`,再把它们自动上传到 CurseForge 项目(默认 ID `1689732`,可用仓库变量 `CURSEFORGE_PROJECT_ID` 覆盖)。若同时配置了 `CURSEFORGE_CORE_KEY`,上传前会先用只读 Core API 查一遍项目里已有的文件名,已存在的直接跳过,避免重复上传;
 4. 若配置了 `MODRINTH_TOKEN`,再把它们自动上传到 Modrinth 项目(https://modrinth.com/mod/carpet-hao-addition)。
 

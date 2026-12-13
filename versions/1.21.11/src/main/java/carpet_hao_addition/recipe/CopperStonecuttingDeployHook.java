@@ -278,9 +278,9 @@ public final class CopperStonecuttingDeployHook {
 		return """
 				{
 				  "pack": {
-				    "pack_format": %d,
-				    "min_format": 81,
-				    "max_format": 9999,
+				    "pack_format": %1$d,
+				    "min_format": [%1$d, 0],
+				    "max_format": [%1$d, 1],
 				    "description": "Carpet Hao Addition - copper stonecutting (equal-value conversion)"
 				  }
 				}

@@ -89,8 +89,9 @@ public final class RecipeDeployHooks {
 		return """
 				{
 				  "pack": {
-				    "pack_format": %d,
-				    "supported_formats": [94, 94],
+				    "pack_format": %1$d,
+				    "min_format": [%1$d, 0],
+				    "max_format": [%1$d, 1],
 				    "description": "Carpet Hao Addition - terracotta/glazed uncolor (stonecutter)"
 				  }
 				}

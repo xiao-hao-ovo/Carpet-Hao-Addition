@@ -57,3 +57,16 @@ processResources {
                carpet_min_version: project.carpet_min_version
     }
 }
+
+// Modern projects build independently, but all installable jars share the repository output.
+def collectJarToRoot = tasks.register('collectJarToRoot', Copy) {
+    group = 'build'
+    description = 'Copies this version jar to the repository build/libs directory.'
+    dependsOn tasks.named('jar')
+    from tasks.named('jar').flatMap { it.archiveFile }
+    into layout.projectDirectory.dir('../../build/libs')
+}
+
+tasks.named('build') {
+    dependsOn collectJarToRoot
+}

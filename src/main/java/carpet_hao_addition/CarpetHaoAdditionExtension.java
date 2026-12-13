@@ -97,6 +97,7 @@ public class CarpetHaoAdditionExtension implements CarpetExtension, ModInitializ
 				CarpetServer.settingsManager.parseSettingsClass(WorldEaterProMaxSettings.class);
 				CarpetServer.settingsManager.parseSettingsClass(WackoBeaconsSettings.class);
 				ensureEnhancedWorldEaterRule();
+                ensureRenewableEndStoneRule();
 
 				registerZoneguardRuleObserver();
 		}
@@ -321,6 +322,18 @@ public class CarpetHaoAdditionExtension implements CarpetExtension, ModInitializ
 						HAO_LOGGER.error("Failed to deploy copper-stonecutting recipes", t);
 				}
 		}
+
+        /** Archived 1.21-1.21.4 layers deliberately do not contain this settings class. */
+        private static void ensureRenewableEndStoneRule() {
+                try {
+                        CarpetServer.settingsManager.parseSettingsClass(
+                                        Class.forName("carpet_hao_addition.RenewableEndStoneSettings"));
+                } catch (ClassNotFoundException e) {
+                        // Expected on archived versions.
+                } catch (Exception e) {
+                        HAO_LOGGER.error("Failed to register haoRenewableEndStone rule", e);
+                }
+        }
 
 		/**
 	    * enhancedWorldEater 只在 1.21.8 层实现(完全移植自 Carpet-AMS-Addition),其他 1.21.x 层

@@ -32,7 +32,12 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build all 1.21.x versions
+      - name: Check Mixin registration and environment segments
+        run: |
+          python3 tools/check_mixin_registry.py
+          python3 tools/check_mixin_segments.py 1.21.6 1.21.8 1.21.10 1.21.11 26.1.2 26.2 26.3
+
+      - name: Build maintained 1.21.x versions
         run: ./gradlew build --no-daemon --console=plain
 
       - name: Show produced jars
@@ -82,7 +87,7 @@ jobs:
           path: ${{ matrix.dir }}/build/libs/*.jar
           if-no-files-found: error
 
-  # 打 tag(如 v0.1.4)时:把 10 个 jar 传到 GitHub Release,并自动上传到 CurseForge / Modrinth。
+  # 打 tag(如 v0.1.4)时:把 7 个 jar 传到 GitHub Release,并自动上传到 CurseForge / Modrinth。
   # 需要仓库 secret(都可选,缺哪个就跳过哪个):
   #   CURSEFORGE_TOKEN      可选 repository variable:CURSEFORGE_PROJECT_ID(默认 1689732)
   #   CURSEFORGE_CORE_KEY   只读 Core API Key,用于上传前查重;不配则跳过查重(仍会上传)

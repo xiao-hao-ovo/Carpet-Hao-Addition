@@ -4,6 +4,8 @@
   "carpet.rule.haoZoneguard.desc": "Disables observers inside the cubic regions configured with /haoZoneguard. Turning the rule off restores observers in those regions.",
   "carpet.rule.haoGoldenCarrotCompost.name": "Golden Carrot Composting",
   "carpet.rule.haoGoldenCarrotCompost.desc": "While enabled, right-clicking a composter while holding a golden carrot composts it with 100% chance, exactly like a regular compostable item.",
+  "carpet.rule.haoRenewableEndStone.name": "Renewable End Stone",
+  "carpet.rule.haoRenewableEndStone.desc": "While enabled, stone/cobblestone produced by lava and water in the End Highlands biome of the End dimension becomes end stone. Obsidian generation is unchanged.",
   "carpet.rule.haoSnowyCalcite.name": "Snowy Calcite",
   "carpet.rule.haoSnowyCalcite.desc": "While enabled, stone/cobblestone produced by lava+water generators in snowy (snow-precipitating) biomes becomes calcite.",
   "carpet.rule.haoNoEndPortalTeleport.name": "No End Portal Teleport",

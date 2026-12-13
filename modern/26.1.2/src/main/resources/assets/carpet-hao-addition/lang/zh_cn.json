@@ -4,6 +4,8 @@
   "carpet.rule.haoZoneguard.desc": "在 /haoZoneguard 配置的立方区域内禁用侦测器(观察者)行为。关闭规则会恢复区域内侦测器。",
   "carpet.rule.haoGoldenCarrotCompost.name": "金胡萝卜堆肥",
   "carpet.rule.haoGoldenCarrotCompost.desc": "开启后,手持金胡萝卜对堆肥桶右键可 100% 堆肥(消耗与效果同普通可堆肥物品,满桶流程一致)。",
+  "carpet.rule.haoRenewableEndStone.name": "可再生末地石",
+  "carpet.rule.haoRenewableEndStone.desc": "开启后,在末地维度的末地高地生物群系中,水与岩浆原本生成的石头或圆石将变为末地石。不影响黑曜石生成。",
   "carpet.rule.haoSnowyCalcite.name": "雪地方解石",
   "carpet.rule.haoSnowyCalcite.desc": "开启后,在降雪(雪地)生物群系中,岩浆与水的刷石机产物(石头/圆石)将变为方解石。",
   "carpet.rule.haoNoEndPortalTeleport.name": "末地门不传送",

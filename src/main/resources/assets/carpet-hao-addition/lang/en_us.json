@@ -43,6 +43,8 @@
   "carpet.rule.haoRocketShulker.desc": "For a shulker box named exactly 'rocket': when the chosen slot runs out of fireworks, refills one stack (up to 64) from the box, repeating until the box is empty. Set the slot with /haoRocketShulker offhand (default) or /haoRocketShulker mainhand <1-9>; kept in memory only. Never touches a slot holding something else. Off by default.",
   "carpet.rule.haoRocketShulker.name": "Rocket Shulker Auto Refill",
   "carpet.rule.haoSnowyCalcite.desc": "While enabled, stone/cobblestone produced by lava+water generators in snowy (snow-precipitating) biomes becomes calcite.",
+  "carpet.rule.haoRenewableEndStone.name": "Renewable End Stone",
+  "carpet.rule.haoRenewableEndStone.desc": "While enabled, stone/cobblestone produced by lava and water in the End Highlands biome of the End dimension becomes end stone. Obsidian generation is unchanged.",
   "carpet.rule.haoSnowyCalcite.name": "Snowy Calcite",
   "carpet.rule.haoTerracottaUncolor.desc": "While enabled, the stonecutter can revert all 16 dyed terracotta to plain terracotta and all 16 glazed terracotta to their dyed terracotta; while disabled, these recipes do not appear in the stonecutter at all.",
   "carpet.rule.haoTerracottaUncolor.name": "Terracotta Uncolor",

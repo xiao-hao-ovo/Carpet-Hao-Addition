@@ -23,7 +23,9 @@ A multi-version [Carpet](https://github.com/gnembon/fabric-carpet) extension mod
 
 ## Supported versions
 
-1.21, 1.21.1, 1.21.2, 1.21.4, 1.21.6, 1.21.8, 1.21.10, 1.21.11, plus 26.1.2, 26.2 and 26.3 — all maintained.
+Maintained: 1.21.6, 1.21.8, 1.21.10, 1.21.11, plus 26.1.2, 26.2 and 26.3.
+
+Archived: 1.21, 1.21.1, 1.21.2 and 1.21.4; no further features or maintenance.
 
 Java 21+ (Java 25 for 26.x).
 

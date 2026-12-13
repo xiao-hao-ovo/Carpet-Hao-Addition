@@ -47,7 +47,7 @@ def merges_shared(base_dir):
         p = os.path.join(base_dir, name)
         if os.path.exists(p):
             t = open(p, encoding="utf-8", errors="replace").read()
-            return "rootProject.file" in t or "rootDir" in t or "'../.." in t
+            return bool(re.search(r"""rootProject\.file\(\s*['"]src/main/java['"]\s*\)""", t))
     return False
 
 

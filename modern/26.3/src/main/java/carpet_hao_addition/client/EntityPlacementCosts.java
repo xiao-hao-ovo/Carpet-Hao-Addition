@@ -52,6 +52,7 @@ public final class EntityPlacementCosts {
 		one(EntityTypes.MANGROVE_BOAT, Items.MANGROVE_BOAT);
 		one(EntityTypes.CHERRY_BOAT, Items.CHERRY_BOAT);
 		one(EntityTypes.PALE_OAK_BOAT, Items.PALE_OAK_BOAT);
+		one(EntityTypes.POPLAR_BOAT, Items.POPLAR_BOAT);
 		one(EntityTypes.BAMBOO_RAFT, Items.BAMBOO_RAFT);
 		one(EntityTypes.OAK_CHEST_BOAT, Items.OAK_CHEST_BOAT);
 		one(EntityTypes.SPRUCE_CHEST_BOAT, Items.SPRUCE_CHEST_BOAT);
@@ -62,6 +63,7 @@ public final class EntityPlacementCosts {
 		one(EntityTypes.MANGROVE_CHEST_BOAT, Items.MANGROVE_CHEST_BOAT);
 		one(EntityTypes.CHERRY_CHEST_BOAT, Items.CHERRY_CHEST_BOAT);
 		one(EntityTypes.PALE_OAK_CHEST_BOAT, Items.PALE_OAK_CHEST_BOAT);
+		one(EntityTypes.POPLAR_CHEST_BOAT, Items.POPLAR_CHEST_BOAT);
 		one(EntityTypes.BAMBOO_CHEST_RAFT, Items.BAMBOO_CHEST_RAFT);
 		// —— 生物实体:按原版生成原料 ——
 		COST.put(EntityTypes.WITHER, ordered(Items.SOUL_SAND, 4, Items.WITHER_SKELETON_SKULL, 3));

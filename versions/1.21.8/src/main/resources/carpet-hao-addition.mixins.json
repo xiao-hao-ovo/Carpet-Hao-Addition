@@ -7,6 +7,8 @@
 		"GoldenCarrotCompostMixin",
 		"LavaFluid_snowyCalciteMixin",
 		"FluidBlock_snowyCalciteMixin",
+    "FluidBlock_renewableEndStoneMixin",
+    "LavaFluid_renewableEndStoneMixin",
 		"EndPortalTeleportMixin",
 		"StonecutterScreenHandlerMixin",
 		"Block_bedrockCanBeMinedMixin",

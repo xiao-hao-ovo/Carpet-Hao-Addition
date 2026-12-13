@@ -174,6 +174,15 @@ While enabled, stone/cobblestone produced by lava+water generators in snowy (sno
 - Options: `false`, `true`
 - Categories: `Hao`
 
+## Renewable End Stone (haoRenewableEndStone)
+
+While enabled, stone/cobblestone produced by lava and water in the End Highlands biome (`minecraft:end_highlands`) of the End dimension becomes end stone. Obsidian generation is unchanged. Checks the dimension and biome at the generated block, with no height, base block or catalyst requirement. Other biomes and dimensions retain vanilla behavior. Available only on maintained versions (1.21.6+).
+
+- Type: `boolean`
+- Default: `false`
+- Options: `false`, `true`
+- Categories: `Hao`
+
 ## Terracotta Uncolor (haoTerracottaUncolor)
 
 While enabled, the stonecutter can revert all 16 dyed terracotta to plain terracotta and all 16 glazed terracotta to their dyed terracotta; while disabled, these recipes do not appear in the stonecutter at all.
